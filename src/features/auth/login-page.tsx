@@ -4,6 +4,8 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useAuth } from '@/stores/auth'
 import { loginSchema, type LoginInput } from '@/types/auth'
+import { useCaptchaChallenge } from '@/hooks/use-captcha'
+import { CaptchaField } from '@/components/auth/captcha-field'
 import { isAxiosError } from 'axios'
 import { AtSign, Lock, LogIn, AlertCircle, Eye, EyeOff } from 'lucide-react'
 
@@ -12,6 +14,7 @@ export function LoginPage() {
   const { login } = useAuth()
   const [error, setError] = useState<string | null>(null)
   const [showPassword, setShowPassword] = useState(false)
+  const { required: captchaRequired, reset: resetCaptcha } = useCaptchaChallenge()
 
   const {
     register,
@@ -25,11 +28,15 @@ export function LoginPage() {
     setError(null)
     try {
       await login(data)
+      resetCaptcha()
       navigate('/', { replace: true })
     } catch (err) {
       if (isAxiosError(err) && err.response) {
-        const msg = err.response.data?.message
-        if (err.response.status === 429) {
+        const body = err.response.data as { detail?: string; message?: string } | undefined
+        const msg = body?.detail ?? body?.message
+        if (err.response.status === 428) {
+          setError(msg ?? 'Resolva o captcha para continuar.')
+        } else if (err.response.status === 429) {
           setError(msg ?? 'Muitas tentativas. Tente novamente mais tarde.')
         } else {
           setError(msg ?? 'Erro ao fazer login')
@@ -106,6 +113,8 @@ export function LoginPage() {
                 </p>
               )}
             </div>
+
+            <CaptchaField required={captchaRequired} />
 
             {error && (
               <div className="bg-destructive/10 text-destructive flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm">

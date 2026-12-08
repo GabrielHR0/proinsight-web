@@ -4,6 +4,8 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { authService } from '@/services/auth-service'
+import { useCaptchaChallenge } from '@/hooks/use-captcha'
+import { CaptchaField } from '@/components/auth/captcha-field'
 import { isAxiosError } from 'axios'
 import { AtSign, Mail, ArrowLeft, AlertCircle, CheckCircle } from 'lucide-react'
 
@@ -16,6 +18,7 @@ type ForgotInput = z.infer<typeof forgotSchema>
 export function ForgotPasswordPage() {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
+  const { required: captchaRequired, reset: resetCaptcha } = useCaptchaChallenge()
 
   const {
     register,
@@ -29,11 +32,15 @@ export function ForgotPasswordPage() {
     setError(null)
     try {
       await authService.forgotPassword(data.email)
+      resetCaptcha()
       setSuccess(true)
     } catch (err) {
       if (isAxiosError(err) && err.response) {
-        const msg = err.response.data?.message
-        if (err.response.status === 429) {
+        const body = err.response.data as { detail?: string; message?: string } | undefined
+        const msg = body?.detail ?? body?.message
+        if (err.response.status === 428) {
+          setError(msg ?? 'Resolva o captcha para continuar.')
+        } else if (err.response.status === 429) {
           setError(msg ?? 'Muitas tentativas. Tente novamente mais tarde.')
         } else {
           setError(msg ?? 'Erro ao enviar e-mail')
@@ -119,6 +126,8 @@ export function ForgotPasswordPage() {
                   </p>
                 )}
               </div>
+
+              <CaptchaField required={captchaRequired} />
 
               {error && (
                 <div className="bg-destructive/10 text-destructive flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm">

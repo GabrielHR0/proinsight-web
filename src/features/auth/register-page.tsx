@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useAuth } from '@/stores/auth'
+import { CaptchaField } from '@/components/auth/captcha-field'
 import { registerSchema, type RegisterInput } from '@/types/auth'
 import { isAxiosError } from 'axios'
 import {
@@ -201,16 +202,7 @@ export function RegisterPage() {
               </div>
             </div>
 
-            <div className="border-border/40 border-t pt-4 space-y-3">
-              <div>
-                <p className="text-foreground text-xs font-semibold">
-                  Documentos e dados profissionais
-                </p>
-                <p className="text-muted-foreground text-[11px] leading-relaxed">
-                  O CPF é obrigatório. Se você for profissional de Educação Física, o CREF é opcional e assina automaticamente seus laudos.
-                </p>
-              </div>
-
+            <div className="border-border/40 border-t pt-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="group">
                   <label htmlFor="cref" className="text-foreground mb-1.5 block text-xs font-medium">
@@ -259,6 +251,8 @@ export function RegisterPage() {
                 </div>
               </div>
             </div>
+
+            <CaptchaField required />
 
             {error && (
               <div className="bg-destructive/10 text-destructive flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs">

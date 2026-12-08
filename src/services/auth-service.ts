@@ -75,6 +75,10 @@ export const authService = {
     }
   },
 
+  changePassword(currentPassword: string, newPassword: string) {
+    return api.put<void>('/auth/me/password', { currentPassword, newPassword })
+  },
+
   forgotPassword(email: string) {
     return api.post<void>('/auth/forgot-password', { email })
   },

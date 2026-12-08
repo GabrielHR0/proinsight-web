@@ -54,6 +54,23 @@ const tenantUpdateSchema = z.object({
 
 type TenantUpdateFormInput = z.infer<typeof tenantUpdateSchema>
 
+function formatCents(cents: number): string {
+  return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+}
+
+function formatDate(value?: string | null): string {
+  if (!value) return '—'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('pt-BR')
+}
+
+function formatFeatureKey(key: string): string {
+  return key
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .replace(/(^|\s)\S/g, (letter) => letter.toUpperCase())
+}
+
 export function MinhaAcademiaPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -214,6 +231,27 @@ export function MinhaAcademiaPage() {
   const hasAddressDetails = Boolean(
     address && (address.rua || address.cidade || address.estado || address.cep),
   )
+  const entitlements = tenant.tenantEntitlements ?? []
+  const usageEntries = Object.entries(tenant.usageCounters ?? {})
+  const price = tenant.priceSnapshot
+  const planFeatures = new Map<
+    string,
+    { limitValue?: number | null; source?: string; used?: number; periodStart?: string | null }
+  >()
+  entitlements.forEach((entitlement) => {
+    planFeatures.set(entitlement.featureKey, {
+      limitValue: entitlement.limitValue,
+      source: entitlement.source,
+    })
+  })
+  usageEntries.forEach(([featureKey, counter]) => {
+    planFeatures.set(featureKey, {
+      ...planFeatures.get(featureKey),
+      used: counter.used,
+      periodStart: counter.periodStart,
+    })
+  })
+  const hasPlanDetails = planFeatures.size > 0 || Boolean(price)
 
   return (
     <PageLayout
@@ -530,6 +568,88 @@ export function MinhaAcademiaPage() {
               </div>
             )}
           </div>
+
+          {hasPlanDetails && (
+            <section className="flex flex-col gap-3 border-t border-border/60 pt-5">
+              <div>
+                <h3 className="text-foreground text-base font-black tracking-tight">Plano e uso</h3>
+                <p className="text-muted-foreground text-xs">
+                  Entitlements do plano, consumo do ciclo e preço vigente.
+                </p>
+              </div>
+
+              {price && (
+                <div className="flex flex-col divide-y divide-foreground/5">
+                  <div className="flex items-center justify-between gap-4 py-3.5">
+                    <span className="text-muted-foreground text-[11px] font-semibold uppercase tracking-[0.14em]">
+                      Preço vigente
+                    </span>
+                    <span className="text-foreground text-right text-sm font-semibold">
+                      {formatCents(price.finalPriceCents)}
+                      <span className="text-muted-foreground font-normal">
+                        {' '}
+                        / {price.billingCycle.toLowerCase()}
+                      </span>
+                    </span>
+                  </div>
+                  {price.discountCentsApplied > 0 && (
+                    <div className="flex items-center justify-between gap-4 py-3.5">
+                      <span className="text-muted-foreground text-[11px] font-semibold uppercase tracking-[0.14em]">
+                        Desconto
+                      </span>
+                      <span className="text-foreground text-right text-sm font-semibold">
+                        {formatCents(price.discountCentsApplied)}
+                        {price.appliedDiscountRuleName ? ` · ${price.appliedDiscountRuleName}` : ''}
+                      </span>
+                    </div>
+                  )}
+                  {price.expiresAt && (
+                    <div className="flex items-center justify-between gap-4 py-3.5">
+                      <span className="text-muted-foreground text-[11px] font-semibold uppercase tracking-[0.14em]">
+                        Renova em
+                      </span>
+                      <span className="text-foreground text-right text-sm font-semibold">
+                        {formatDate(price.expiresAt)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {planFeatures.size > 0 && (
+                <div className="flex flex-col divide-y divide-foreground/5">
+                  {Array.from(planFeatures.entries()).map(([featureKey, feature]) => {
+                    const usage =
+                      feature.limitValue === null || feature.limitValue === undefined
+                        ? `${feature.used ?? 0} usados`
+                        : `${feature.used ?? 0} / ${feature.limitValue}`
+                    return (
+                      <div key={featureKey} className="flex items-center justify-between gap-4 py-3.5">
+                        <div className="min-w-0">
+                          <p className="text-foreground text-sm font-semibold">
+                            {formatFeatureKey(featureKey)}
+                          </p>
+                          {feature.source && (
+                            <p className="text-muted-foreground text-[10px] font-semibold uppercase tracking-[0.14em]">
+                              {feature.source}
+                            </p>
+                          )}
+                        </div>
+                        <div className="text-right">
+                          <p className="text-foreground text-sm font-semibold">{usage}</p>
+                          {feature.periodStart && (
+                            <p className="text-muted-foreground text-[10px]">
+                              Ciclo desde {formatDate(feature.periodStart)}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </section>
+          )}
 
           <Can perm="ACADEMIAS_ATUALIZAR">
             <TenantInvitesSection tenantId={tenant.id} />

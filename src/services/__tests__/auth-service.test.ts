@@ -7,6 +7,7 @@ vi.mock('@/lib/api', () => ({
     post: vi.fn(),
     get: vi.fn(),
     patch: vi.fn(),
+    put: vi.fn(),
   },
 }))
 
@@ -82,6 +83,17 @@ describe('authService', () => {
     await authService.logout()
 
     expect(api.post).toHaveBeenCalledWith('/auth/logout')
+  })
+
+  it('changePassword calls PUT /auth/me/password', async () => {
+    vi.mocked(api.put).mockResolvedValue({ data: null } as never)
+
+    await authService.changePassword('old-password', 'new-password-123')
+
+    expect(api.put).toHaveBeenCalledWith('/auth/me/password', {
+      currentPassword: 'old-password',
+      newPassword: 'new-password-123',
+    })
   })
 
   it('getMe calls GET /auth/me and normalizes userId to id', async () => {

@@ -2,6 +2,7 @@ import axios, { isAxiosError } from 'axios'
 import { toast } from 'sonner'
 import { authService } from '@/services/auth-service'
 import { tokenStorage } from '@/lib/token'
+import { captchaStorage, dispatchCaptchaRequired, dispatchCaptchaReset } from '@/lib/captcha'
 import { dispatchSessionExpired, dispatchTokenRefreshed } from '@/lib/auth-events'
 
 declare module 'axios' {
@@ -10,11 +11,37 @@ declare module 'axios' {
   }
 }
 
+const CAPTCHA_FLOW_PATHS = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+  '/auth/me/password',
+]
+
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
   timeout: 15_000,
   headers: { 'Content-Type': 'application/json' },
 })
+
+function clearUsedCaptcha(config?: { headers?: unknown }) {
+  const headers = config?.headers as
+    | { get?: (name: string) => unknown; delete?: (name: string) => void; [key: string]: unknown }
+    | undefined
+  if (!headers) return
+
+  const value = typeof headers.get === 'function' ? headers.get('X-Captcha-Token') : headers['X-Captcha-Token']
+  if (!value) return
+
+  captchaStorage.clear()
+  dispatchCaptchaReset()
+  if (typeof headers.delete === 'function') {
+    headers.delete('X-Captcha-Token')
+  } else {
+    delete headers['X-Captcha-Token']
+  }
+}
 
 // ── Request interceptor ───────────────────────────────
 api.interceptors.request.use((config) => {
@@ -26,6 +53,14 @@ api.interceptors.request.use((config) => {
   const academiaId = localStorage.getItem('proinsight_academia_id')
   if (academiaId) {
     config.headers['X-Academia-Id'] = academiaId
+  }
+
+  const url = config.url?.split('?')[0] ?? ''
+  if (CAPTCHA_FLOW_PATHS.includes(url)) {
+    const captchaToken = captchaStorage.get()
+    if (captchaToken) {
+      config.headers['X-Captcha-Token'] = captchaToken
+    }
   }
 
   return config
@@ -52,9 +87,14 @@ function translateViolation(violation: Violation): string {
 
 // ── Response interceptor ──────────────────────────────
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    clearUsedCaptcha(response.config)
+    return response
+  },
   async (error) => {
     if (!isAxiosError(error)) return Promise.reject(error)
+
+    clearUsedCaptcha(error.config)
 
     const originalRequest = error.config as (typeof error.config & { _retry?: boolean }) | undefined
     const status = error.response?.status
@@ -97,6 +137,26 @@ api.interceptors.response.use(
 
     // Sem resposta (backend indisponível / erro de rede) → silencioso, sem toast
     if (!error.response) return Promise.reject(error)
+
+    // 428 — Captcha obrigatório (apenas fluxos iniciados pelo usuário)
+    if (status === 428) {
+      const url = originalRequest?.url?.split('?')[0] ?? ''
+
+      if (CAPTCHA_FLOW_PATHS.includes(url)) {
+        const data = error.response?.data as Record<string, unknown> | undefined
+        dispatchCaptchaReset()
+        dispatchCaptchaRequired({
+          headerName: typeof data?.captchaHeader === 'string' ? data.captchaHeader : undefined,
+          message:
+            typeof data?.detail === 'string'
+              ? data.detail
+              : typeof data?.message === 'string'
+                ? data.message
+                : undefined,
+        })
+      }
+      return Promise.reject(error)
+    }
 
     // 429 — Lockout / Rate limit
     if (status === 429) {

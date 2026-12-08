@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { LoginPage } from '@/features/auth/login-page'
 import { RegisterPage } from '@/features/auth/register-page'
 import { ForgotPasswordPage } from '@/features/auth/forgot-password-page'
+import { ResetPasswordPage } from '@/features/auth/reset-password-page'
 import { OnboardingPage } from '@/features/onboarding/onboarding-page'
 import { MinhaAcademiaPage } from '@/features/academia/minha-academia-page'
 import { HomePage } from '@/features/home'
@@ -105,6 +106,7 @@ export function AppRoutes() {
       <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
       <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
       <Route path="/esqueci-senha" element={<PublicRoute><ForgotPasswordPage /></PublicRoute>} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       {/* Onboarding em tela cheia (fora do RootLayout) */}
       <Route

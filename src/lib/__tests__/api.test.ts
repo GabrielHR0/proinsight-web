@@ -3,10 +3,12 @@ import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { tokenStorage } from '@/lib/token'
 import { AUTH_EVENTS } from '@/lib/auth-events'
+import { CAPTCHA_EVENTS, captchaStorage } from '@/lib/captcha'
 
 describe('api interceptors', () => {
   beforeEach(() => {
     localStorage.clear()
+    captchaStorage.clear()
   })
 
   it('adds Authorization header when token exists', async () => {
@@ -44,6 +46,83 @@ describe('api interceptors', () => {
       const result = await interceptor.fulfilled(config as never)
       expect(result.headers['X-Academia-Id']).toBe('acad-123')
     }
+  })
+
+  it('adds X-Captcha-Token header on captcha flows when a token is stored', async () => {
+    captchaStorage.set('dev-captcha-ok')
+
+    const config = { url: '/auth/login', headers: {} as Record<string, string> }
+    const handlers = api.interceptors.request.handlers
+    const interceptor = handlers?.[0]
+
+    if (interceptor?.fulfilled) {
+      const result = await interceptor.fulfilled(config as never)
+      expect(result.headers['X-Captcha-Token']).toBe('dev-captcha-ok')
+    }
+  })
+
+  it('adds X-Captcha-Token header on register', async () => {
+    captchaStorage.set('dev-captcha-ok')
+
+    const config = { url: '/auth/register', headers: {} as Record<string, string> }
+    const handlers = api.interceptors.request.handlers
+    const interceptor = handlers?.[0]
+
+    if (interceptor?.fulfilled) {
+      const result = await interceptor.fulfilled(config as never)
+      expect(result.headers['X-Captcha-Token']).toBe('dev-captcha-ok')
+    }
+  })
+
+  it('does not add X-Captcha-Token outside captcha flows', async () => {
+    captchaStorage.set('dev-captcha-ok')
+
+    const config = { url: '/clientes', headers: {} as Record<string, string> }
+    const handlers = api.interceptors.request.handlers
+    const interceptor = handlers?.[0]
+
+    if (interceptor?.fulfilled) {
+      const result = await interceptor.fulfilled(config as never)
+      expect(result.headers['X-Captcha-Token']).toBeUndefined()
+    }
+  })
+
+  it('clears the captcha token after a response uses it', async () => {
+    captchaStorage.set('dev-captcha-ok')
+
+    const response = {
+      config: { headers: { 'X-Captcha-Token': 'dev-captcha-ok' } },
+    } as never
+    const handlers = api.interceptors.response.handlers
+    const interceptor = handlers?.[0]
+
+    if (interceptor?.fulfilled) {
+      await interceptor.fulfilled(response as never)
+      expect(captchaStorage.get()).toBeNull()
+    }
+  })
+
+  it('dispatches captcha required on 428', async () => {
+    const spy = vi.fn()
+    window.addEventListener(CAPTCHA_EVENTS.required, spy)
+
+    const config = { url: '/auth/login', headers: {} as Record<string, string> } as never
+    const error = {
+      isAxiosError: true,
+      config,
+      response: {
+        status: 428,
+        data: { captchaRequired: true, captchaHeader: 'X-Captcha-Token', detail: 'Resolva o captcha' },
+      },
+    } as never
+
+    const handlers = api.interceptors.response.handlers
+    const interceptor = handlers?.[0]
+
+    await expect(interceptor?.rejected?.(error)).rejects.toBeDefined()
+
+    expect(spy).toHaveBeenCalledTimes(1)
+    window.removeEventListener(CAPTCHA_EVENTS.required, spy)
   })
 
   it('destroys session when /auth/me fails with 403', async () => {

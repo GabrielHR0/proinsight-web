@@ -57,6 +57,7 @@ describe('RegisterPage', () => {
     expect(screen.getByLabelText(/confirmar senha/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/cref/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/cpf/i)).toBeInTheDocument()
+    expect(screen.getByText('Verificação de segurança')).toBeInTheDocument()
 
     expect(screen.queryByRole('button', { name: /^profissional$/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^academia$/i })).not.toBeInTheDocument()

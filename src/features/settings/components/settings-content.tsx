@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Palette, Moon, Sun, Trash2, Info } from 'lucide-react'
+import { Palette, Moon, Sun, Trash2, Info, Lock } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ConfirmModal } from '@/components/confirm-modal'
 import { useTheme } from '@/stores/theme'
+import { ChangePasswordCard } from './change-password-card'
 
 const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '0.1.0'
 
@@ -51,6 +52,17 @@ export function SettingsContent() {
               })}
             </div>
           </Card>
+        </div>
+      </section>
+
+      {/* Security section */}
+      <section>
+        <div className="mb-3 flex items-center gap-2">
+          <Lock size={18} className="text-primary" />
+          <h2 className="text-foreground text-lg font-semibold">Segurança</h2>
+        </div>
+        <div className="grid grid-cols-1 gap-3">
+          <ChangePasswordCard />
         </div>
       </section>
 

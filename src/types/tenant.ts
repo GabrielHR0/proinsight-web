@@ -36,6 +36,25 @@ export interface TenantEntitlement {
   expiresAt: string | null
 }
 
+export interface UsageCounter {
+  periodStart: string | null
+  used: number
+}
+
+export type BillingCycle = 'MENSAL' | 'ANUAL' | 'TRIMESTRAL' | string
+
+export interface PriceSnapshot {
+  priceId: string
+  planId: string
+  billingCycle: BillingCycle
+  basePriceCents: number
+  finalPriceCents: number
+  discountCentsApplied: number
+  appliedDiscountRuleName: string | null
+  purchasedAt: string | null
+  expiresAt: string | null
+}
+
 export interface TenantResponse {
   id: string
   type: TenantType
@@ -51,6 +70,8 @@ export interface TenantResponse {
   settings?: TenantSettings | null
   members: string[]
   tenantEntitlements?: TenantEntitlement[]
+  usageCounters?: Record<string, UsageCounter> | null
+  priceSnapshot?: PriceSnapshot | null
   createdAt?: string
   updatedAt?: string
 }

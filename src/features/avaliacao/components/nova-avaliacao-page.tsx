@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Loader2, Search, Activity, User, ChevronRight } from 'lucide-react'
-import { CATEGORY_ICON } from '@/components/category-icons'
+import { CATEGORY_ICON, normalizeSearch } from '@/components/category-icons'
 import { useQuery } from '@tanstack/react-query'
 import { Input } from '@/components/ui/input'
 import { BackButton } from '@/components/ui/back-button'
@@ -19,10 +19,13 @@ const CATEGORY_LABEL: Record<string, string> = {
   VO2_MAX: 'Cardiorrespiratório',
   IMC: 'Composição corporal',
   BIOIMPEDANCIA: 'Composição corporal',
+  COMPOSICAO_CORPORAL: 'Composição corporal',
   FORCA: 'Força',
   FLEXIBILIDADE: 'Flexibilidade',
   FUNCIONAL: 'Funcional',
 }
+
+const CORPOREOS_CATEGORIES = new Set(['IMC', 'BIOIMPEDANCIA', 'COMPOSICAO_CORPORAL'])
 
 const CATEGORY_SEGMENTS = [
   { key: 'todos', label: 'Todos' },
@@ -132,17 +135,19 @@ export function NovaAvaliacaoPage() {
 
     if (activeSegment === 'favoritos') {
       list = list.filter((p) => favoritoIds.has(p.id))
+    } else if (activeSegment === 'IMC') {
+      list = list.filter((p) => CORPOREOS_CATEGORIES.has(p.categoria))
     } else if (activeSegment !== 'todos') {
       list = list.filter((p) => p.categoria === activeSegment)
     }
 
     if (avaliacaoBusca) {
-      const q = avaliacaoBusca.toLowerCase()
+      const q = normalizeSearch(avaliacaoBusca)
       list = list.filter(
         (p) =>
-          p.nome.toLowerCase().includes(q) ||
-          p.descricao?.toLowerCase().includes(q) ||
-          CATEGORY_LABEL[p.categoria]?.toLowerCase().includes(q),
+          normalizeSearch(p.nome).includes(q) ||
+          (p.descricao ? normalizeSearch(p.descricao).includes(q) : false) ||
+          normalizeSearch(CATEGORY_LABEL[p.categoria] ?? p.categoria).includes(q),
       )
     }
 

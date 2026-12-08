@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { loginSchema, registerUserSchema, registerAcademiaSchema } from '@/types/auth'
+import { loginSchema, registerSchema, registerUserSchema } from '@/types/auth'
 
 describe('loginSchema', () => {
   it('accepts email and password', () => {
@@ -29,23 +29,81 @@ describe('loginSchema', () => {
   })
 })
 
-describe('registerUserSchema (sem academia)', () => {
+describe('registerSchema (registro com CPF obrigatório)', () => {
   const validUser = {
     email: 'user@test.com',
     password: '12345678',
-    userName: 'joao',
+    userName: 'João Silva',
     confirmPassword: '12345678',
-    cref: 'CREF-123',
-    cpf: '11122233344',
+    cpf: '52998224725',
   }
 
-  it('accepts valid user data', () => {
-    const result = registerUserSchema.safeParse(validUser)
+  it('aliases registerUserSchema to registerSchema', () => {
+    expect(registerUserSchema).toBe(registerSchema)
+  })
+
+  it('accepts valid user data with required cpf and without cref', () => {
+    const result = registerSchema.safeParse(validUser)
     expect(result.success).toBe(true)
   })
 
+  it('accepts empty string cref while cpf is required', () => {
+    const result = registerSchema.safeParse({ ...validUser, cref: '' })
+    expect(result.success).toBe(true)
+  })
+
+  it('rejects missing cpf', () => {
+    const result = registerSchema.safeParse({
+      email: validUser.email,
+      password: validUser.password,
+      userName: validUser.userName,
+      confirmPassword: validUser.confirmPassword,
+    })
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues[0].path).toContain('cpf')
+    }
+  })
+
+  it('rejects empty string cpf', () => {
+    const result = registerSchema.safeParse({ ...validUser, cpf: '' })
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues[0].path).toContain('cpf')
+    }
+  })
+
+  it('accepts a formatted valid cpf', () => {
+    const result = registerSchema.safeParse({ ...validUser, cpf: '529.982.247-25' })
+    expect(result.success).toBe(true)
+  })
+
+  it('rejects cpf with invalid check digits', () => {
+    const result = registerSchema.safeParse({ ...validUser, cpf: '11122233344' })
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues[0].path).toContain('cpf')
+    }
+  })
+
+  it('rejects invalid cpf shorter than 11 chars', () => {
+    const result = registerSchema.safeParse({ ...validUser, cpf: '123' })
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues[0].path).toContain('cpf')
+    }
+  })
+
+  it('rejects cref longer than 60 chars', () => {
+    const result = registerSchema.safeParse({ ...validUser, cref: 'A'.repeat(61) })
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues[0].path).toContain('cref')
+    }
+  })
+
   it('rejects mismatched passwords', () => {
-    const result = registerUserSchema.safeParse({ ...validUser, confirmPassword: 'different' })
+    const result = registerSchema.safeParse({ ...validUser, confirmPassword: 'different' })
     expect(result.success).toBe(false)
     if (!result.success) {
       expect(result.error.issues[0].path).toContain('confirmPassword')
@@ -53,120 +111,35 @@ describe('registerUserSchema (sem academia)', () => {
   })
 
   it('rejects empty confirmPassword', () => {
-    const result = registerUserSchema.safeParse({ ...validUser, confirmPassword: '' })
+    const result = registerSchema.safeParse({ ...validUser, confirmPassword: '' })
     expect(result.success).toBe(false)
   })
 
   it('rejects password shorter than 8 characters', () => {
-    const result = registerUserSchema.safeParse({ ...validUser, password: '1234567' })
+    const result = registerSchema.safeParse({ ...validUser, password: '1234567' })
     expect(result.success).toBe(false)
   })
 
   it('rejects userName shorter than 2 characters', () => {
-    const result = registerUserSchema.safeParse({ ...validUser, userName: 'a' })
+    const result = registerSchema.safeParse({ ...validUser, userName: 'a' })
     expect(result.success).toBe(false)
   })
 
   it('rejects invalid email', () => {
-    const result = registerUserSchema.safeParse({ ...validUser, email: 'invalid' })
+    const result = registerSchema.safeParse({ ...validUser, email: 'invalid' })
     expect(result.success).toBe(false)
   })
 
-  it('rejects missing cref', () => {
-    const result = registerUserSchema.safeParse({ ...validUser, cref: undefined })
-    expect(result.success).toBe(false)
-  })
-
-  it('rejects missing cpf', () => {
-    const result = registerUserSchema.safeParse({ ...validUser, cpf: undefined })
-    expect(result.success).toBe(false)
-  })
-
-  it('strips extra fields like academiaNome', () => {
-    const result = registerUserSchema.safeParse({ ...validUser, academiaNome: 'Acad' })
+  it('strips extra tenant fields like academiaNome and tenantType', () => {
+    const result = registerSchema.safeParse({
+      ...validUser,
+      academiaNome: 'Acad',
+      tenantType: 'ACADEMIA',
+    })
     expect(result.success).toBe(true)
     if (result.success) {
       expect(result.data).not.toHaveProperty('academiaNome')
+      expect(result.data).not.toHaveProperty('tenantType')
     }
-  })
-})
-
-describe('registerAcademiaSchema (com academia)', () => {
-  const validAcademia = {
-    email: 'user@test.com',
-    password: '12345678',
-    userName: 'joao',
-    confirmPassword: '12345678',
-    cref: 'CREF-123',
-    cpf: '11122233344',
-    academiaNome: 'Academia Teste',
-  }
-
-  it('accepts valid academia register data', () => {
-    const result = registerAcademiaSchema.safeParse(validAcademia)
-    expect(result.success).toBe(true)
-  })
-
-  it('rejects mismatched passwords', () => {
-    const result = registerAcademiaSchema.safeParse({ ...validAcademia, confirmPassword: 'different' })
-    expect(result.success).toBe(false)
-    if (!result.success) {
-      expect(result.error.issues[0].path).toContain('confirmPassword')
-    }
-  })
-
-  it('accepts optional cnpj', () => {
-    const result = registerAcademiaSchema.safeParse({ ...validAcademia, cnpj: '12.345.678/0001-90' })
-    expect(result.success).toBe(true)
-  })
-
-  it('accepts optional razaoSocial, telefone', () => {
-    const result = registerAcademiaSchema.safeParse({
-      ...validAcademia,
-      razaoSocial: 'Academia LTDA',
-      telefone: '(11) 99999-9999',
-    })
-    expect(result.success).toBe(true)
-  })
-
-  it('accepts optional endereco with all fields', () => {
-    const result = registerAcademiaSchema.safeParse({
-      ...validAcademia,
-      endereco: { rua: 'Rua X', numero: '123', cidade: 'SP', estado: 'SP', cep: '01234-567' },
-    })
-    expect(result.success).toBe(true)
-  })
-
-  it('rejects endereco with missing required fields', () => {
-    const result = registerAcademiaSchema.safeParse({
-      ...validAcademia,
-      endereco: { rua: 'Rua X' },
-    })
-    expect(result.success).toBe(false)
-  })
-
-  it('rejects empty academiaNome', () => {
-    const result = registerAcademiaSchema.safeParse({ ...validAcademia, academiaNome: '' })
-    expect(result.success).toBe(false)
-  })
-
-  it('rejects password shorter than 8 characters', () => {
-    const result = registerAcademiaSchema.safeParse({ ...validAcademia, password: '1234567' })
-    expect(result.success).toBe(false)
-  })
-
-  it('rejects invalid email', () => {
-    const result = registerAcademiaSchema.safeParse({ ...validAcademia, email: 'invalid' })
-    expect(result.success).toBe(false)
-  })
-
-  it('rejects missing cref', () => {
-    const result = registerAcademiaSchema.safeParse({ ...validAcademia, cref: undefined })
-    expect(result.success).toBe(false)
-  })
-
-  it('rejects missing cpf', () => {
-    const result = registerAcademiaSchema.safeParse({ ...validAcademia, cpf: undefined })
-    expect(result.success).toBe(false)
   })
 })

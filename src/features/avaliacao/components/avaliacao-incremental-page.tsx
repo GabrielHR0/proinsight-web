@@ -16,7 +16,9 @@ import {
   Search,
   Zap,
   Activity,
+  Printer,
 } from 'lucide-react'
+import { LaudoPrintModal } from '@/features/clientes/components/laudo-print-modal'
 import { PageLayout } from '@/components/layout/page-layout'
 import { BackButton } from '@/components/ui/back-button'
 import { Button } from '@/components/ui/button'
@@ -681,9 +683,22 @@ export function AvaliacaoIncrementalPage() {
               </div>
             </>
           )}
-          <Button className="rounded-full" onClick={() => navigate(client ? `/clientes/${client.id}` : '/avaliacoes')}>
-            Ver Avaliações
-          </Button>
+          <div className="flex gap-3">
+            <LaudoPrintModal
+              cliente={client ?? undefined}
+              clienteId={client?.id}
+              clienteNome={client?.fullName}
+              trigger={
+                <Button variant="outline" className="flex-1 rounded-full font-bold gap-1.5">
+                  <Printer size={15} />
+                  Imprimir
+                </Button>
+              }
+            />
+            <Button className="flex-1 rounded-full" onClick={() => navigate(client ? `/clientes/${client.id}` : '/avaliacoes')}>
+              Ver Avaliações
+            </Button>
+          </div>
         </div>
       </PageLayout>
     )

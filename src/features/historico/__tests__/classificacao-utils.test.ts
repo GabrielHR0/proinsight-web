@@ -138,6 +138,10 @@ describe('rotuloTipo e formatarValor funcional', () => {
     expect(rotuloTipo('FUNCIONAL')).toBe('Funcional')
   })
 
+  it('rotula COMPOSICAO_CORPORAL como Composição corporal', () => {
+    expect(rotuloTipo('COMPOSICAO_CORPORAL')).toBe('Composição corporal')
+  })
+
   it('arredonda valor funcional para inteiro', () => {
     expect(formatarValor(50.6, 'FUNCIONAL')).toBe('51')
     expect(formatarValor(45, 'FUNCIONAL')).toBe('45')

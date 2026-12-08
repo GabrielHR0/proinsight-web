@@ -1,6 +1,8 @@
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useMenuDrawer } from '@/stores/menu-drawer'
 import { useAuth } from '@/stores/auth'
+import { usePermissions } from '@/hooks/use-permissions'
+import { TenantSwitcher } from './tenant-switcher'
 import {
   Home,
   Users,
@@ -74,17 +76,17 @@ const allGroups: MenuGroup[] = [
 
 export function MenuDrawer() {
   const { open, close } = useMenuDrawer()
-  const { user } = useAuth()
+  const { activeAcademiaId } = useAuth()
+  const { hasPermission } = usePermissions()
   const navigate = useNavigate()
   const location = useLocation()
 
-  const hasAcademia = (user?.academiaIds?.length ?? 0) > 0
-    || (user?.academiaPermissoes && Object.keys(user.academiaPermissoes).length > 0)
+  const canViewAcademia = hasPermission('ACADEMIAS_LER') && !!activeAcademiaId
 
   const groups = allGroups.map((group) => ({
     ...group,
     items: group.items.filter((item) => {
-      if (item.to === '/minha-academia' && !hasAcademia) return false
+      if (item.to === '/minha-academia' && !canViewAcademia) return false
       return true
     }),
   })).filter((group) => group.items.length > 0)
@@ -102,13 +104,17 @@ export function MenuDrawer() {
   return (
     <>
       <div
-        className={`fixed inset-0 z-[70] bg-black/40 backdrop-blur-sm transition-opacity duration-300 ${open ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+        aria-hidden={!open}
+        className={`fixed inset-0 z-[70] bg-black/40 backdrop-blur-sm transition-opacity duration-300 md:hidden ${open ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none invisible'}`}
         onClick={close}
       />
       <div
         role="dialog"
+        aria-modal={open || undefined}
+        aria-hidden={!open}
+        inert={!open}
         aria-label="Menu de navegação"
-        className={`bg-background fixed top-0 left-0 z-[70] flex h-full w-[85%] max-w-sm flex-col overflow-y-auto rounded-r-[32px] pt-14 pb-8 shadow-2xl transition-transform duration-300 ease-out ${open ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`bg-background fixed top-0 left-0 z-[70] flex h-full w-[85%] max-w-sm flex-col overflow-y-auto rounded-r-[32px] pt-14 pb-8 shadow-2xl transition-transform duration-300 ease-out md:hidden ${open ? 'translate-x-0' : '-translate-x-full pointer-events-none invisible'}`}
       >
         <div className="mb-2 flex items-center justify-between px-6">
           <div className="flex items-center gap-3">
@@ -123,7 +129,9 @@ export function MenuDrawer() {
             <X size={18} />
           </button>
         </div>
-        <p className="text-muted-foreground mb-8 px-6 text-sm">Navegue pelo sistema</p>
+        <p className="text-muted-foreground mb-4 px-6 text-sm">Navegue pelo sistema</p>
+
+        <TenantSwitcher onNavigate={close} className="mb-4 px-6" />
 
         <div className="flex flex-col gap-6 px-4">
           {groups.map((group) => (

@@ -32,6 +32,13 @@ const registry: Record<string, CategoryConfig> = {
     border: 'border-purple-200 dark:border-purple-800',
     dot: 'bg-purple-500',
   },
+  COMPOSICAO_CORPORAL: {
+    icon: <CATEGORY_ICON.COMPOSICAO_CORPORAL size={14} />,
+    label: 'Composição corporal',
+    text: 'text-purple-700 dark:text-purple-400',
+    border: 'border-purple-200 dark:border-purple-800',
+    dot: 'bg-purple-500',
+  },
   FORCA: {
     icon: <CATEGORY_ICON.FORCA size={14} />,
     label: 'Força',

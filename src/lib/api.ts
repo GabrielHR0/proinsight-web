@@ -43,7 +43,7 @@ const fieldMessages: Record<string, string> = {
   nome: 'Nome é obrigatório',
   dataNascimento: 'Data de nascimento inválida',
   telefone: 'Telefone inválido',
-  senha: 'Senha deve ter no mínimo 6 caracteres',
+  senha: 'Senha deve ter no mínimo 8 caracteres',
 }
 
 function translateViolation(violation: Violation): string {

@@ -12,20 +12,29 @@ export type Permissao =
   | 'SUPER_ADMIN'
 
 export function usePermissions() {
-  const { user } = useAuth()
-
-  const academiaId = typeof window !== 'undefined' ? localStorage.getItem('proinsight_academia_id') : null
+  const { user, activeAcademiaId } = useAuth()
 
   return useMemo(() => {
-    const permissoes = academiaId
-      ? user?.academiaPermissoes?.[academiaId] ?? []
-      : Object.values(user?.academiaPermissoes ?? {}).flat()
+    const allPermissoes = Object.values(user?.academiaPermissoes ?? {}).flat()
+    const isSuperAdmin = allPermissoes.includes('SUPER_ADMIN')
+
+    let permissoes: string[]
+    if (activeAcademiaId) {
+      const tenantPerms = user?.academiaPermissoes?.[activeAcademiaId] ?? []
+      permissoes = isSuperAdmin
+        ? Array.from(new Set([...tenantPerms, 'SUPER_ADMIN']))
+        : tenantPerms
+    } else if (isSuperAdmin) {
+      permissoes = Array.from(new Set(allPermissoes))
+    } else {
+      permissoes = []
+    }
 
     return {
       hasPermission: (perm: Permissao) => permissoes.includes(perm),
-      hasAnyPermission: (...perms: Permissao[]) => perms.some(p => permissoes.includes(p)),
-      hasAllPermissions: (...perms: Permissao[]) => perms.every(p => permissoes.includes(p)),
+      hasAnyPermission: (...perms: Permissao[]) => perms.some((p) => permissoes.includes(p)),
+      hasAllPermissions: (...perms: Permissao[]) => perms.every((p) => permissoes.includes(p)),
       permissoes,
     }
-  }, [user, academiaId])
+  }, [user, activeAcademiaId])
 }

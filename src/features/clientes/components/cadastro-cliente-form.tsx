@@ -182,7 +182,7 @@ export function CadastroClienteForm({ onSuccess, onCancel }: CadastroClienteForm
               value={form.sexo ?? ''}
               onValueChange={(v) => updateField('sexo', v as Sexo)}
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label="Sexo">
                 <SelectValue placeholder="Selecione" />
               </SelectTrigger>
               <SelectContent>

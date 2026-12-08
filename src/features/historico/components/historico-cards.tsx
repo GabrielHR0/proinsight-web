@@ -6,12 +6,15 @@ import { corClassificacao, detalhesLegiveis, formatarDataHora, linhasFuncional, 
 import { formatarValorLaudo, METRICAS, valorMetrica } from './laudo-utils'
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible'
 import { FcTempoChart, extrairFc } from '@/features/avaliacao/components/fc-tempo-chart'
+import { LaudoPrintModal } from '@/features/clientes/components/laudo-print-modal'
+import type { Cliente } from '@/types/cliente'
 
 interface HistoricoCardsProps {
   avaliacoes: AvaliacaoHistorico[]
+  cliente?: Cliente
 }
 
-export function HistoricoCards({ avaliacoes }: HistoricoCardsProps) {
+export function HistoricoCards({ avaliacoes, cliente }: HistoricoCardsProps) {
   const desc = useMemo(
     () =>
       [...avaliacoes].sort((a, b) =>
@@ -25,14 +28,22 @@ export function HistoricoCards({ avaliacoes }: HistoricoCardsProps) {
       <h2 className="text-foreground text-base font-black tracking-tight">Histórico</h2>
       <div className="mt-4 flex flex-col gap-3">
         {desc.map((avaliacao) => (
-          <HistoricoLinha key={avaliacao.id} avaliacao={avaliacao} />
+          <HistoricoLinha key={avaliacao.id} avaliacao={avaliacao} cliente={cliente} todasAvaliacoes={avaliacoes} />
         ))}
       </div>
     </section>
   )
 }
 
-function HistoricoLinha({ avaliacao }: { avaliacao: AvaliacaoHistorico }) {
+function HistoricoLinha({
+  avaliacao,
+  cliente,
+  todasAvaliacoes,
+}: {
+  avaliacao: AvaliacaoHistorico
+  cliente?: Cliente
+  todasAvaliacoes?: AvaliacaoHistorico[]
+}) {
   const [aberta, setAberta] = useState(false)
   const [completaAberta, setCompletaAberta] = useState(false)
   const cor = corClassificacao(avaliacao.classificacao)
@@ -199,6 +210,15 @@ function HistoricoLinha({ avaliacao }: { avaliacao: AvaliacaoHistorico }) {
                 )}
               </>
             )}
+            {/* Botão Imprimir dentro do resultado da avaliação */}
+            <div className="flex justify-end pt-3 border-t border-border/50">
+              <LaudoPrintModal
+                cliente={cliente}
+                clienteId={avaliacao.cliente_id}
+                avaliacao={avaliacao}
+                avaliacoes={todasAvaliacoes}
+              />
+            </div>
           </div>
         </CollapsibleContent>
       </div>

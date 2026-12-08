@@ -165,28 +165,31 @@ export function ComboboxMobile<T>({
             const Icon = item.icon
             const bg = BG_CYCLE[i % BG_CYCLE.length]
             return (
-              <button
+              <div
                 key={`${item.label}-${i}`}
-                type="button"
-                onClick={() => onSelect(item.data)}
-                className="flex items-start gap-4 text-left"
+                className="flex items-start gap-2"
               >
-                <div className="relative shrink-0">
-                  <div
-                    className={`${bg} flex size-14 items-center justify-center rounded-3xl`}
-                  >
-                    <Icon size={22} className="text-background" />
+                <button
+                  type="button"
+                  onClick={() => onSelect(item.data)}
+                  className="flex min-w-0 flex-1 items-start gap-4 text-left"
+                >
+                  <div className="relative shrink-0">
+                    <div
+                      className={`${bg} flex size-14 items-center justify-center rounded-3xl`}
+                    >
+                      <Icon size={22} className="text-background" />
+                    </div>
+                    {item.status && (
+                      <span
+                        className={`absolute -top-0.5 -right-0.5 size-3.5 rounded-full border-2 border-background ${
+                          item.status === 'active' ? 'bg-green-500' :
+                          item.status === 'inactive' ? 'bg-muted-foreground' :
+                          'bg-amber-500'
+                        }`}
+                      />
+                    )}
                   </div>
-                  {item.status && (
-                    <span
-                      className={`absolute -top-0.5 -right-0.5 size-3.5 rounded-full border-2 border-background ${
-                        item.status === 'active' ? 'bg-green-500' :
-                        item.status === 'inactive' ? 'bg-muted-foreground' :
-                        'bg-amber-500'
-                      }`}
-                    />
-                  )}
-                </div>
 
                   <div className="flex min-w-0 flex-1 flex-col">
                     <div className="flex items-start justify-between gap-2">
@@ -196,37 +199,40 @@ export function ComboboxMobile<T>({
                       >
                         {item.label}
                       </span>
-                      <div className="flex shrink-0 items-center gap-2">
-                        {item.value && (
-                          <span className="text-link text-base font-medium">
-                            {item.value}
-                          </span>
-                        )}
-                        {item.meta && (
-                          <>
-                            <div className="h-0 w-[9px] rotate-90 border-t border-primary" />
-                            <span className="text-foreground text-xs font-light leading-4">
-                              {item.meta}
+                      {(item.value || item.meta) && (
+                        <div className="flex shrink-0 items-center gap-2">
+                          {item.value && (
+                            <span className="text-link text-base font-medium">
+                              {item.value}
                             </span>
-                          </>
-                        )}
-                        {renderActions && (
-                          <div onClick={(e) => e.stopPropagation()}>
-                            {renderActions(item.data)}
-                          </div>
-                        )}
-                      </div>
+                          )}
+                          {item.meta && (
+                            <>
+                              <div className="h-0 w-[9px] rotate-90 border-t border-primary" />
+                              <span className="text-foreground text-xs font-light leading-4">
+                                {item.meta}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      )}
                     </div>
                     {item.subtitle && (
                       <span
-                        className="mt-0.5 truncate text-left text-xs font-semibold text-link capitalize"
+                        className="mt-0.5 truncate text-left text-xs font-semibold text-link"
                         title={item.subtitle}
                       >
                         {item.subtitle}
                       </span>
                     )}
                   </div>
-              </button>
+                </button>
+                {renderActions && (
+                  <div className="shrink-0">
+                    {renderActions(item.data)}
+                  </div>
+                )}
+              </div>
             )
           })
         )}

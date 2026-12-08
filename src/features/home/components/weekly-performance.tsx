@@ -122,38 +122,43 @@ export function WeeklyPerformance() {
   const max = Math.max(...kpi.dados)
 
   return (
-    <section>
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-foreground text-sm font-semibold">Indicadores</h3>
+    <section className="bg-card rounded-3xl border border-border/70 p-5 shadow-sm">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div>
+          <h3 className="text-foreground text-base font-bold tracking-tight">Indicadores</h3>
+          <p className="text-muted-foreground text-xs">
+            Meta do período: <span className="font-mono font-semibold tabular-nums">{kpi.unidade === 'R$' ? `R$ ${kpi.meta}` : `${kpi.meta}${kpi.unidade}`}</span>
+          </p>
+        </div>
+
+        <div className="bg-muted flex gap-1 rounded-xl p-1">
+          {periodos.map((p) => (
+            <button
+              key={p.value}
+              type="button"
+              onClick={() => { setPeriodo(p.value); setActive(itens[0]?.id ?? 'alunos') }}
+              className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+                periodo === p.value
+                  ? 'bg-card text-foreground shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="mb-4 flex gap-2">
-        {periodos.map((p) => (
-          <button
-            key={p.value}
-            type="button"
-            onClick={() => { setPeriodo(p.value); setActive(itens[0]?.id ?? 'alunos') }}
-            className={`flex-1 rounded-full py-1.5 text-xs font-semibold transition-colors ${
-              periodo === p.value
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-muted/60 text-foreground'
-            }`}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="-mx-6 mb-4 flex gap-2 overflow-x-auto px-6 pb-1 scrollbar-none">
+      <div className="mb-4 flex gap-2 overflow-x-auto pb-1 scrollbar-none">
         {itens.map((k) => (
           <button
             key={k.id}
             type="button"
             onClick={() => setActive(k.id)}
-            className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors active:scale-[0.98] ${
               active === k.id
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-muted/60 text-foreground'
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border/70 bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground'
             }`}
           >
             {k.label}
@@ -161,44 +166,52 @@ export function WeeklyPerformance() {
         ))}
       </div>
 
-      <div className="mb-3 flex items-end justify-between">
-        <div>
-          <span className="text-foreground text-2xl font-bold">
+      <div className="mb-4 flex items-end justify-between">
+        <div className="flex items-baseline gap-1.5">
+          <span className="text-foreground text-4xl leading-none font-black tracking-tighter tabular-nums">
             {kpi.unidade === 'R$' ? `R$ ` : ''}
             <AnimatedNumber key={`${periodo}-${kpi.id}`} value={kpi.valor} />
             {kpi.unidade !== 'R$' ? kpi.unidade : ''}
           </span>
-          <span className="text-muted-foreground ml-1 text-xs">
+          <span className="text-muted-foreground font-mono text-xs tabular-nums">
             / {kpi.unidade === 'R$' ? `R$ ${kpi.meta}` : `${kpi.meta}${kpi.unidade}`}
           </span>
         </div>
-        <span className={`text-xs font-bold ${variacao >= 0 ? 'text-primary dark:text-primary-foreground' : 'text-red-500'}`}>
+        <span className={`rounded-full px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums ${variacao >= 0 ? 'bg-primary/15 text-link dark:text-primary-foreground' : 'bg-destructive/15 text-destructive'}`}>
           {variacao >= 0 ? '+' : ''}{Math.round(variacao)}%
         </span>
       </div>
 
-      <div className="flex items-end gap-2 h-28">
-        {kpi.dados.map((valor, i) => {
-          const h = max === 0 ? 0 : (valor / max) * 100
-          const isActive = i === kpi.dados.length - 1
-          return (
-            <div key={`${periodo}-${kpi.id}-${i}`} className="flex flex-1 flex-col items-center gap-1">
-              <span className={`text-[10px] font-bold ${isActive ? 'text-primary dark:text-primary-foreground' : 'text-muted-foreground'}`}>
-                {kpi.unidade === '%' ? `${valor}` : valor}
-              </span>
-              <div className="w-full flex items-end" style={{ height: '80px' }}>
-                <div
-                  className={`w-full rounded-t-lg transition-[height] duration-300 ease-out ${isActive ? 'bg-primary dark:bg-secondary' : 'bg-primary/20 dark:bg-secondary/30'}`}
-                  style={{ height: `${Math.max(h, 8)}%` }}
-                />
+      <div className="rounded-2xl border border-border/50 bg-background/60 p-4">
+        <div className="flex h-32 items-end gap-2.5">
+          {kpi.dados.map((valor, i) => {
+            const h = max === 0 ? 0 : (valor / max) * 100
+            const isActive = i === kpi.dados.length - 1
+            return (
+              <div key={`${periodo}-${kpi.id}-${i}`} className="flex flex-1 flex-col items-center gap-1.5">
+                <span className={`font-mono text-[10px] font-bold tabular-nums ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>
+                  {kpi.unidade === '%' ? `${valor}` : valor}
+                </span>
+                <div className="flex w-full items-end" style={{ height: '84px' }}>
+                  <div
+                    className={`w-full rounded-t-xl transition-[height] duration-300 ease-out ${
+                      isActive
+                        ? 'bg-primary dark:bg-secondary'
+                        : 'bg-primary/25 hover:bg-primary/40 dark:bg-secondary/30'
+                    }`}
+                    style={{ height: `${Math.max(h, 10)}%` }}
+                  />
+                </div>
+                <span className={`text-[10px] font-semibold ${isActive ? 'text-primary dark:text-secondary' : 'text-muted-foreground'}`}>
+                  {labels[periodo][i]}
+                </span>
               </div>
-              <span className={`text-[10px] font-medium ${isActive ? 'text-primary dark:text-primary-foreground dark:text-secondary' : 'text-muted-foreground'}`}>{labels[periodo][i]}</span>
-            </div>
-          )
-        })}
+            )
+          })}
+        </div>
       </div>
 
-      <p className="text-muted-foreground mt-3 text-xs">
+      <p className="text-muted-foreground mt-3 font-mono text-[11px] tabular-nums">
         {kpi.valor - kpi.anterior > 0 ? '+' : ''}{Math.round(kpi.valor - kpi.anterior)}{kpi.unidade} vs {periodo === 'diario' ? 'ontem' : periodo === 'semanal' ? 'semana anterior' : 'mês anterior'}
       </p>
     </section>

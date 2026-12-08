@@ -1,4 +1,5 @@
 import { api } from '@/lib/api'
+import { unwrapPage, type PageResponse } from '@/lib/pagination'
 import type { Cliente, ClienteFormData, ComImcRequest, ComImcResponse } from '@/types/cliente'
 import type { AvaliacaoHistorico } from '@/types/avaliacao'
 
@@ -8,8 +9,8 @@ function getAcademiaId(): string | undefined {
 
 export const clienteService = {
   async listarTodos(): Promise<Cliente[]> {
-    const { data } = await api.get<Cliente[]>('/clientes')
-    return data
+    const { data } = await api.get<Cliente[] | PageResponse<Cliente>>('/clientes')
+    return unwrapPage(data)
   },
 
   async criar(dados: ClienteFormData): Promise<Cliente> {
@@ -33,17 +34,17 @@ export const clienteService = {
   },
 
   async listarPorAcademia(academiaId: string): Promise<Cliente[]> {
-    const { data } = await api.get<Cliente[]>(`/clientes/por-academia/${academiaId}`)
-    return data
+    const { data } = await api.get<Cliente[] | PageResponse<Cliente>>(`/clientes/por-academia/${academiaId}`)
+    return unwrapPage(data)
   },
 
   async listarPorAvaliador(avaliadorId: string): Promise<Cliente[]> {
-    const { data } = await api.get<Cliente[]>(`/clientes/por-avaliador/${avaliadorId}`)
-    return data
+    const { data } = await api.get<Cliente[] | PageResponse<Cliente>>(`/clientes/por-avaliador/${avaliadorId}`)
+    return unwrapPage(data)
   },
 
   async listarAvaliacoes(clienteId: string): Promise<AvaliacaoHistorico[]> {
-    const { data } = await api.get<AvaliacaoHistorico[]>(`/clientes/${clienteId}/avaliacoes`)
-    return data
+    const { data } = await api.get<AvaliacaoHistorico[] | PageResponse<AvaliacaoHistorico>>(`/clientes/${clienteId}/avaliacoes`)
+    return unwrapPage(data)
   },
 }

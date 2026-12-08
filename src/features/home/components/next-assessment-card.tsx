@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CircleArrowRight } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 
 const fila = [
   { nome: 'Pedro Almeida', horario: '14:30', protocolo: 'Avaliação Cooper de 12min' },
@@ -105,17 +105,25 @@ export function NextAssessmentCard() {
       <button
         type="button"
         onClick={() => navigate('/avaliacao/nova')}
-        className="flex w-full items-center justify-between rounded-[31px] border border-primary bg-primary px-6 py-5 text-left shadow-sm transition-transform hover:scale-[1.02] active:scale-[0.98]"
+        className="group flex w-full items-center justify-between rounded-3xl border border-primary bg-primary px-6 py-5 text-left text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 active:scale-[0.98]"
       >
-        <div>
-          <p className="text-primary-foreground text-base font-semibold">
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-2.5">
+            <span className="rounded-full bg-primary-foreground/15 px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-wider tabular-nums">
+              {current.horario}
+            </span>
+            <span className="text-primary-foreground/80 text-xs font-medium">
+              {current.protocolo}
+            </span>
+          </div>
+          <p className="text-xl font-black tracking-tight">
             {current.nome}
-            <span className="text-primary-foreground/70 ml-2 text-sm font-medium">{current.horario}</span>
           </p>
-          <p className="text-primary-foreground/60 text-xs">{current.protocolo}</p>
         </div>
 
-        <CircleArrowRight size={32} className="text-primary-foreground shrink-0" />
+        <div className="bg-primary-foreground text-primary flex size-10 shrink-0 items-center justify-center rounded-full transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+          <ArrowUpRight size={20} />
+        </div>
       </button>
     </div>
   )

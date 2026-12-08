@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search, Activity, Loader2, SearchX } from 'lucide-react'
-import { CATEGORY_ICON } from '@/components/category-icons'
+import { CATEGORY_ICON, normalizeSearch } from '@/components/category-icons'
 import { PageLayout } from '@/components/layout/page-layout'
 import { Input } from '@/components/ui/input'
 import { EmptyState } from '@/components/empty-state'
@@ -12,6 +12,7 @@ const CATEGORY_LABEL: Record<string, string> = {
   VO2_MAX: 'VO₂ Máx',
   IMC: 'IMC',
   BIOIMPEDANCIA: 'Bioimpedância',
+  COMPOSICAO_CORPORAL: 'Composição corporal',
   FORCA: 'Força',
   FLEXIBILIDADE: 'Flexibilidade',
   FUNCIONAL: 'Funcional',
@@ -25,19 +26,25 @@ export function CategoriesPage() {
   const sections = useMemo(() => {
     const porCategoria = hub?.porCategoria ?? {}
     const categorias = Object.keys(porCategoria).filter((cat) => (porCategoria[cat]?.length ?? 0) > 0)
-    const term = search.trim().toLowerCase()
+    const term = normalizeSearch(search.trim())
 
     return categorias
-      .map((cat) => ({
-        id: cat,
-        label: CATEGORY_LABEL[cat] ?? cat,
-        protocols: (porCategoria[cat] ?? []).filter(
-          (p) =>
-            term === '' ||
-            p.nome.toLowerCase().includes(term) ||
-            (p.descricao ?? '').toLowerCase().includes(term),
-        ),
-      }))
+      .map((cat) => {
+        const label = CATEGORY_LABEL[cat] ?? cat
+        const normalizedLabel = normalizeSearch(label)
+        return {
+          id: cat,
+          label,
+          protocols: (porCategoria[cat] ?? []).filter(
+            (p) =>
+              term === '' ||
+              normalizeSearch(p.nome).includes(term) ||
+              (p.descricao ? normalizeSearch(p.descricao).includes(term) : false) ||
+              normalizedLabel.includes(term) ||
+              normalizeSearch(CATEGORY_LABEL[p.categoria] ?? p.categoria).includes(term),
+          ),
+        }
+      })
       .filter((sec) => sec.protocols.length > 0)
   }, [hub, search])
 

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Loader2, Activity, Search } from 'lucide-react'
-import { CATEGORY_ICON } from '@/components/category-icons'
+import { CATEGORY_ICON, normalizeSearch } from '@/components/category-icons'
 import { PageLayout } from '@/components/layout/page-layout'
 import { BackButton } from '@/components/ui/back-button'
 import { EmptyState } from '@/components/empty-state'
@@ -17,12 +17,21 @@ const CATEGORY_LABEL: Record<string, string> = {
   VO2_MAX: 'VO₂ Máx',
   IMC: 'IMC',
   BIOIMPEDANCIA: 'Bioimpedância',
+  COMPOSICAO_CORPORAL: 'Composição corporal',
   FORCA: 'Força',
   FLEXIBILIDADE: 'Flexibilidade',
   FUNCIONAL: 'Funcional',
 }
 
-const KNOWN_CATEGORIES = ['VO2_MAX', 'IMC', 'BIOIMPEDANCIA', 'FORCA', 'FLEXIBILIDADE', 'FUNCIONAL']
+const KNOWN_CATEGORIES = [
+  'VO2_MAX',
+  'IMC',
+  'BIOIMPEDANCIA',
+  'COMPOSICAO_CORPORAL',
+  'FORCA',
+  'FLEXIBILIDADE',
+  'FUNCIONAL',
+]
 
 function getProtocolIcon(categoria: string) {
   return CATEGORY_ICON[categoria] ?? Activity
@@ -69,36 +78,41 @@ export function HubPage() {
     [],
   )
 
-  const renderStarAction = (protocolo: ProtocoloResumo) => (
-    <button
-      type="button"
-      onClick={() =>
-        favoritoIds.has(protocolo.id)
-          ? handleDesfavoritar(protocolo.id)
-          : handleFavoritar(protocolo.id)
-      }
-      className="flex size-8 items-center justify-center"
-    >
-      <StarIcon
-        filled={favoritoIds.has(protocolo.id)}
-        className={cn(
-          'size-5',
-          favoritoIds.has(protocolo.id) ? 'text-link' : 'text-muted-foreground',
-        )}
-      />
-    </button>
-  )
+  const renderStarAction = (protocolo: ProtocoloResumo) => {
+    const isFavorito = favoritoIds.has(protocolo.id)
+    return (
+      <button
+        type="button"
+        aria-label={isFavorito ? `Desfavoritar ${protocolo.nome}` : `Favoritar ${protocolo.nome}`}
+        aria-pressed={isFavorito}
+        onClick={() =>
+          isFavorito
+            ? handleDesfavoritar(protocolo.id)
+            : handleFavoritar(protocolo.id)
+        }
+        className="flex size-8 items-center justify-center"
+      >
+        <StarIcon
+          filled={isFavorito}
+          className={cn(
+            'size-5',
+            isFavorito ? 'text-link' : 'text-muted-foreground',
+          )}
+        />
+      </button>
+    )
+  }
 
   const favoritos = hub?.favoritos ?? []
   const porCategoria = hub?.porCategoria ?? {}
 
   const matchesBusca = (p: ProtocoloResumo) => {
     if (!busca) return true
-    const q = busca.toLowerCase()
+    const q = normalizeSearch(busca)
     return (
-      p.nome.toLowerCase().includes(q) ||
-      p.descricao?.toLowerCase().includes(q) ||
-      (CATEGORY_LABEL[p.categoria] ?? p.categoria).toLowerCase().includes(q)
+      normalizeSearch(p.nome).includes(q) ||
+      (p.descricao ? normalizeSearch(p.descricao).includes(q) : false) ||
+      normalizeSearch(CATEGORY_LABEL[p.categoria] ?? p.categoria).includes(q)
     )
   }
 
@@ -148,7 +162,7 @@ export function HubPage() {
     )
   }
 
-  const temConteudo = favoritoItems.length > 0 || sections.length > 0
+  const temConteudo = favoritos.length > 0 || Object.keys(porCategoria).length > 0
 
   return (
     <PageLayout

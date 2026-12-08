@@ -12,6 +12,7 @@ import {
   Timer,
   Volume2,
   VolumeX,
+  Printer,
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -44,6 +45,7 @@ import {
   type FuncionalDraft,
 } from '@/features/avaliacao/funcional-draft'
 import type { ProtocoloDetalhe, TesteFuncionalDto } from '@/types/protocolo'
+import { LaudoPrintModal } from '@/features/clientes/components/laudo-print-modal'
 
 const STEPS = [
   { label: 'Dados' },
@@ -823,6 +825,16 @@ export function FuncionalIdosoWizard({
               <Button variant="outline" className="flex-1 rounded-full" onClick={onNewEvaluation}>
                 Nova avaliação
               </Button>
+              <LaudoPrintModal
+                clienteId={clienteId}
+                clienteNome={clienteNome}
+                trigger={
+                  <Button variant="outline" className="flex-1 rounded-full font-bold gap-1.5">
+                    <Printer size={15} />
+                    Imprimir
+                  </Button>
+                }
+              />
               <Button className="flex-1 rounded-full" onClick={onDone}>
                 <Check size={16} className="mr-1" />
                 Concluir

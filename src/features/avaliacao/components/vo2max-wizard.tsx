@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { Check, ChevronLeft, ChevronRight, Heart, Loader2, Timer } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Heart, Loader2, Timer, Printer } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Stepper } from '@/components/ui/stepper'
@@ -17,6 +17,7 @@ import { useAuth } from '@/stores/auth'
 import { cn } from '@/lib/utils'
 import { FcTempoChart } from './fc-tempo-chart'
 import { ReferenciaFaixas } from '@/features/historico/components/referencia-faixas'
+import { LaudoPrintModal } from '@/features/clientes/components/laudo-print-modal'
 
 const STEPS = [
   { label: 'Dados' },
@@ -684,6 +685,16 @@ export function Vo2MaxWizard({ clienteId, clienteNome, protocoloId, onDone, onNe
                 <Button variant="outline" className="flex-1 rounded-full" onClick={onNewEvaluation}>
                   Nova avaliação
                 </Button>
+                <LaudoPrintModal
+                  clienteId={clienteId}
+                  clienteNome={clienteNome}
+                  trigger={
+                    <Button variant="outline" className="flex-1 rounded-full font-bold gap-1.5">
+                      <Printer size={15} />
+                      Imprimir
+                    </Button>
+                  }
+                />
                 <Button className="flex-1 rounded-full" onClick={onDone}>
                   Concluir
                 </Button>

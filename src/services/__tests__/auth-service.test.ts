@@ -6,6 +6,7 @@ vi.mock('@/lib/api', () => ({
   api: {
     post: vi.fn(),
     get: vi.fn(),
+    patch: vi.fn(),
   },
 }))
 
@@ -24,7 +25,28 @@ describe('authService', () => {
     expect(result).toBe(mockResponse)
   })
 
-  it('register calls POST /auth/register with data', async () => {
+  it('register calls POST /auth/register with required cpf, stripping confirmPassword and blank cref', async () => {
+    const mockResponse = { data: { token: 'jwt', refreshToken: 'refresh' } }
+    vi.mocked(api.post).mockResolvedValue(mockResponse as never)
+
+    await authService.register({
+      email: 'test@test.com',
+      password: '12345678',
+      userName: 'joao',
+      confirmPassword: '12345678',
+      cref: '   ',
+      cpf: '52998224725',
+    })
+
+    expect(api.post).toHaveBeenCalledWith('/auth/register', {
+      email: 'test@test.com',
+      password: '12345678',
+      userName: 'joao',
+      cpf: '52998224725',
+    })
+  })
+
+  it('register includes non-empty cref and cpf', async () => {
     const mockResponse = { data: { token: 'jwt', refreshToken: 'refresh' } }
     vi.mocked(api.post).mockResolvedValue(mockResponse as never)
 
@@ -34,8 +56,7 @@ describe('authService', () => {
       userName: 'joao',
       confirmPassword: '12345678',
       cref: 'CREF-123',
-      cpf: '11122233344',
-      academiaNome: 'Academia',
+      cpf: '52998224725',
     })
 
     expect(api.post).toHaveBeenCalledWith('/auth/register', {
@@ -43,8 +64,7 @@ describe('authService', () => {
       password: '12345678',
       userName: 'joao',
       cref: 'CREF-123',
-      cpf: '11122233344',
-      academiaNome: 'Academia',
+      cpf: '52998224725',
     })
   })
 
@@ -64,11 +84,58 @@ describe('authService', () => {
     expect(api.post).toHaveBeenCalledWith('/auth/logout')
   })
 
-  it('getMe calls GET /auth/me', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: { userId: '123' } } as never)
+  it('getMe calls GET /auth/me and normalizes userId to id', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: {
+        userId: '123',
+        userName: 'joao',
+        email: 'joao@test.com',
+        academiaPermissoes: { t1: ['CLIENTES_LER'] },
+        academiaIds: ['t1'],
+        cref: 'CREF-1',
+        cpf: null,
+      },
+    } as never)
 
-    await authService.getMe()
+    const result = await authService.getMe()
 
     expect(api.get).toHaveBeenCalledWith('/auth/me')
+    expect(result.data).toEqual({
+      id: '123',
+      userName: 'joao',
+      email: 'joao@test.com',
+      academiaPermissoes: { t1: ['CLIENTES_LER'] },
+      academiaIds: ['t1'],
+      cref: 'CREF-1',
+      cpf: null,
+    })
+  })
+
+  it('updateProfile calls PATCH /auth/me and normalizes MeResponse', async () => {
+    vi.mocked(api.patch).mockResolvedValue({
+      data: {
+        userId: '123',
+        userName: 'João Atualizado',
+        email: 'joao@test.com',
+        academiaPermissoes: {},
+        academiaIds: [],
+        cref: '012345-G/SP',
+        cpf: '11122233344',
+      },
+    } as never)
+
+    const result = await authService.updateProfile({
+      userName: 'João Atualizado',
+      cref: '012345-G/SP',
+      cpf: '11122233344',
+    })
+
+    expect(api.patch).toHaveBeenCalledWith('/auth/me', {
+      userName: 'João Atualizado',
+      cref: '012345-G/SP',
+      cpf: '11122233344',
+    })
+    expect(result.data.id).toBe('123')
+    expect(result.data.cref).toBe('012345-G/SP')
   })
 })

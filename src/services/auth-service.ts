@@ -1,9 +1,39 @@
 import { api } from '@/lib/api'
-import type { LoginInput, LoginResponse, RegisterInput, User } from '@/types/auth'
+import type {
+  LoginInput,
+  LoginResponse,
+  MeResponse,
+  RegisterInput,
+  UpdateProfileInput,
+  User,
+} from '@/types/auth'
 
-function stripConfirmPassword(data: RegisterInput): Record<string, unknown> {
-  const { confirmPassword, ...payload } = data
+function buildRegisterPayload(data: RegisterInput): Record<string, string> {
+  const payload: Record<string, string> = {
+    userName: data.userName.trim(),
+    email: data.email.trim(),
+    password: data.password,
+    cpf: data.cpf.trim(),
+  }
+
+  const cref = data.cref?.trim()
+  if (cref) {
+    payload.cref = cref
+  }
+
   return payload
+}
+
+function normalizeMeToUser(me: MeResponse): User {
+  return {
+    id: me.userId,
+    userName: me.userName,
+    email: me.email,
+    academiaPermissoes: me.academiaPermissoes ?? {},
+    academiaIds: me.academiaIds ?? [],
+    cref: me.cref ?? null,
+    cpf: me.cpf ?? null,
+  }
 }
 
 export const authService = {
@@ -12,7 +42,7 @@ export const authService = {
   },
 
   register(data: RegisterInput) {
-    return api.post<LoginResponse>('/auth/register', stripConfirmPassword(data))
+    return api.post<LoginResponse>('/auth/register', buildRegisterPayload(data))
   },
 
   refresh(refreshToken: string) {
@@ -23,8 +53,26 @@ export const authService = {
     return api.post<void>('/auth/logout')
   },
 
-  getMe() {
-    return api.get<User>('/auth/me')
+  async getMe() {
+    const response = await api.get<MeResponse>('/auth/me')
+    if (!response.data) {
+      return response as unknown as typeof response & { data: User }
+    }
+    return {
+      ...response,
+      data: normalizeMeToUser(response.data),
+    }
+  },
+
+  async updateProfile(data: UpdateProfileInput) {
+    const response = await api.patch<MeResponse>('/auth/me', data)
+    if (!response.data) {
+      return response as unknown as typeof response & { data: User }
+    }
+    return {
+      ...response,
+      data: normalizeMeToUser(response.data),
+    }
   },
 
   forgotPassword(email: string) {

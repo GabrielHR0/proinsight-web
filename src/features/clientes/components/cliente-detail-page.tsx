@@ -30,6 +30,7 @@ import type { Metrica } from '@/features/historico/components/laudo-utils'
 import type { AvaliacaoHistorico } from '@/types/avaliacao'
 import type { Cliente } from '@/types/cliente'
 import { FcTempoChart, extrairFc } from '@/features/avaliacao/components/fc-tempo-chart'
+import { LaudoPrintModal } from './laudo-print-modal'
 
 function FormField({ label, ...props }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
@@ -419,7 +420,15 @@ export function ClienteDetailPage() {
                     }
                   />
                 ) : (
-                  <div className="flex flex-col gap-8">
+                  <div className="flex flex-col gap-6">
+                    <div className="flex items-center justify-between rounded-2xl border border-border/70 bg-card p-4 shadow-xs">
+                      <div>
+                        <p className="text-muted-foreground text-[10px] font-semibold uppercase tracking-[0.14em]">Laudo de Avaliação Física</p>
+                        <p className="text-foreground text-sm font-bold">Relatório completo para visualização e PDF</p>
+                      </div>
+                      <LaudoPrintModal cliente={cliente} avaliacoes={avaliacoes} />
+                    </div>
+
                     <EvolucaoChart
                       avaliacoes={avaliacoes}
                       metricaAtiva={metricaAtiva}
@@ -464,7 +473,7 @@ export function ClienteDetailPage() {
         </Collapsible>
 
         {temAvaliacoes && !carregandoAvaliacoes && (
-          <HistoricoCards avaliacoes={avaliacoes} />
+          <HistoricoCards avaliacoes={avaliacoes} cliente={cliente} />
         )}
       </div>
     </PageLayout>

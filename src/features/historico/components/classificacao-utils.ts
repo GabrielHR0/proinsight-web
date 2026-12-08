@@ -97,6 +97,7 @@ export function rotuloTipo(tipo?: string): string {
   if (tipo === 'VO2_MAX') return 'VO2 Máx'
   if (tipo === 'IMC') return 'IMC'
   if (tipo === 'BIOIMPEDANCIA') return 'Bioimpedância'
+  if (tipo === 'COMPOSICAO_CORPORAL') return 'Composição corporal'
   if (tipo === 'FUNCIONAL') return 'Funcional'
   return tipo ?? 'Avaliação'
 }

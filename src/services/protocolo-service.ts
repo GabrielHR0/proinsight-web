@@ -1,4 +1,5 @@
 import { api } from '@/lib/api'
+import { unwrapPage, type PageResponse } from '@/lib/pagination'
 import type { HubResponse, ProtocoloDetalhe, ProtocoloResumo, ProtocolosListResponse, RawTabelaClassificacao, TabelaClassificacao } from '@/types/protocolo'
 import { transformTabela } from '@/types/protocolo'
 
@@ -9,7 +10,10 @@ export const protocoloService = {
   },
 
   async listarTodos(userId: string): Promise<ProtocoloResumo[] | ProtocolosListResponse> {
-    const { data } = await api.get<ProtocoloResumo[] | ProtocolosListResponse>('/avaliacoes/protocolos', { params: { userId } })
+    const { data } = await api.get<ProtocoloResumo[] | ProtocolosListResponse | PageResponse<ProtocoloResumo>>('/avaliacoes/protocolos', { params: { userId } })
+    if (data && typeof data === 'object' && !Array.isArray(data) && 'content' in data) {
+      return unwrapPage(data)
+    }
     return data
   },
 
@@ -27,8 +31,8 @@ export const protocoloService = {
   },
 
   async listarFavoritos(userId: string): Promise<ProtocoloResumo[]> {
-    const { data } = await api.get<ProtocoloResumo[]>('/avaliacoes/favoritos', { params: { userId } })
-    return data
+    const { data } = await api.get<ProtocoloResumo[] | PageResponse<ProtocoloResumo>>('/avaliacoes/favoritos', { params: { userId } })
+    return unwrapPage(data)
   },
 
   async getTabelaClassificacao(id: string): Promise<TabelaClassificacao> {

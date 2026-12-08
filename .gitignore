@@ -23,6 +23,10 @@ dist-ssr
 *.sln
 *.sw?
 
+# local env files
+.env
+.env.local
+
 # AI tools
 .mimocode/
 .playwright-mcp/
